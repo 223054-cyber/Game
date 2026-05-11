@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Nightmare Labyrinth</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1a1a24;
+            font-family: 'Courier New', Courier, monospace, 'Yu Mincho', 'MS Mincho';
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 1066px;
+            max-height: 800px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            background-color: #0f0f14;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            text-shadow: 0 0 10px #000;
+        }
+        .screen {
+            background: rgba(10, 10, 15, 0.85);
+            padding: 40px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            text-align: center;
+            pointer-events: auto;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+        h1 {
+            font-size: 2.5rem;
+            color: #eee;
+            margin-top: 0;
+            letter-spacing: 0.2rem;
+            font-weight: normal;
+        }
+        p {
+            color: #ccc;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        .highlight { color: #fff; font-weight: bold; }
+        button {
+            margin-top: 20px;
+            padding: 12px 35px;
+            font-size: 1.2rem;
+            background: #4a0000; 
+            color: #fff;
+            border: 1px solid #880000;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s, transform 0.1s;
+            border-radius: 5px;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button:hover {
+            background: #660000;
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+        .title-btn {
+            background: #2a2a35;
+            border: 1px solid #555;
+            margin-top: 10px;
+        }
+        .title-btn:hover {
+            background: #3a3a45;
+        }
+        .hidden { display: none !important; }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 30px;
+            font-size: 1.3rem;
+            color: #aaa;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 5px;
+        }
+        #messageBox {
+            position: absolute;
+            bottom: 40px;
+            font-size: 1.3rem;
+            color: #fff;
+            text-shadow: 0 0 5px #000, 0 0 10px #000;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 20px;
+            border-radius: 5px;
+            transition: opacity 0.5s;
+            opacity: 0;
+        }
+        #levelSelectContainer {
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #hintBtnUI {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            padding: 10px 15px;
+            font-size: 1.1rem;
+            background: rgba(50, 50, 80, 0.8);
+            color: #fff;
+            border: 1px solid #77a;
+            border-radius: 5px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background 0.2s;
+            width: auto;
+            margin-top: 0;
+        }
+        #hintBtnUI:hover { background: rgba(80, 80, 120, 0.9); }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div id="uiLayer">
+        <!-- スタート画面 -->
+        <div id="startScreen" class="screen">
+            <h1 style="color: #b01010;">Nightmare Labyrinth</h1>
+            <p>冷たい床、響く足音、迫りくる影。<br>捕まる前に、この終わらない悪夢から逃げ出さなくては。</p>
+            
+            <div id="levelSelectContainer" class="hidden">
+                <label for="levelSelect" style="color: #ccc;">ステージ選択：</label>
+                <select id="levelSelect" style="padding: 5px 10px; background: #222; color: #fff; border: 1px solid #555; font-size: 1.1rem; border-radius: 5px; cursor: pointer;">
+                </select>
+            </div>
+
+            <p style="text-align: left; background: rgba(0,0,0,0.5); padding: 15px; font-size: 1rem; border-radius: 5px;">
+                <span class="highlight">【操作方法】</span><br>
+                移動： 矢印キー または W,A,S,D<br>
+                アクション/攻撃： スペースキー<br>
+                箱のリセット： Rキー<br>
+                <span class="highlight" style="color:#aaf;">ヒントの表示： Hキー または 右下ボタン</span><br>
+                <br>
+                ※明るい茶色の木箱（×印）は体当たりで押すことができます。<br>
+                ※敵はナイフで斬ると一時的に怯みます。<br>
+                <span style="color:#ffaaaa;">※音が出ます。</span>
+            </p>
+            <button id="startBtn">悪夢の中へ</button>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="gameOverScreen" class="screen hidden">
+            <h1 style="color: #ff4444;">GAME OVER</h1>
+            <p>……捕まってしまった。</p>
+            <button id="retryBtn">もう一度逃げる</button>
+            <button id="backToTitleBtn1" class="title-btn">タイトルへ戻る</button>
+        </div>
+
+        <!-- クリア画面 -->
+        <div id="clearScreen" class="screen hidden">
+            <h1 style="color: #66ff66;">STAGE CLEAR</h1>
+            <p id="clearMsg">扉の向こうに、別の部屋がある……</p>
+            <button id="nextLevelBtn">次の部屋へ</button>
+            <button id="playAgainBtn">もう一度遊ぶ</button>
+            <button id="backToTitleBtn2" class="title-btn">タイトルへ戻る</button>
+        </div>
+
+        <div id="hud" class="hidden">持ち物: <span id="itemStatus" style="font-weight:bold;">なし</span><br>
+            <span style="font-size:1rem; color:#888;">Stage: <span id="stageDisplay">1</span></span>
+        </div>
+        <button id="hintBtnUI" class="hidden">💡 ヒント(H)</button>
+        <div id="messageBox"></div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const clearScreen = document.getElementById('clearScreen');
+    const hud = document.getElementById('hud');
+    const hintBtnUI = document.getElementById('hintBtnUI');
+    const itemStatus = document.getElementById('itemStatus');
+    const stageDisplay = document.getElementById('stageDisplay');
+    const messageBox = document.getElementById('messageBox');
+    const levelSelectContainer = document.getElementById('levelSelectContainer');
+    const levelSelect = document.getElementById('levelSelect');
+
+    const TILE_SIZE = 50;
+    const COLS = 16;
+    const ROWS = 12;
+
+    // --- ステージデータ (1〜10) 修正版 ---
+    const levelData = [
+        {   // Stage 1
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,0,1,1,1,1,1,0,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,1,0,0,1],
+                [1,0,1,0,1,1,1,1,1,1,1,0,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,0,0,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,0,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 5, c: 3 }, sw: { r: 5, c: 8 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 14 },
+            enemies: [ { r: 3, c: 5, speed: 1.5 }, { r: 7, c: 11, speed: 1.3 }, { r: 4, c: 13, speed: 1.8 } ],
+            hintPath: [{r:9,c:1}, {r:5,c:1}, {r:5,c:3}, {r:5,c:8}, {r:9,c:8}, {r:9,c:14}, {r:1,c:14}]
+        },
+        {   // Stage 2
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,0,0,0,0,1,1,1,1,0,1,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,1,1,0,1,0,1,1,1,1,1,1,0,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,0,0,1,1,1,0,1,1,0,1,1,1,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 7, c: 5 }, sw: { r: 1, c: 10 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 14 },
+            enemies: [ { r: 3, c: 8, speed: 1.3 }, { r: 5, c: 4, speed: 1.2 }, { r: 7, c: 13, speed: 1.4 } ],
+            hintPath: [{r:9,c:1}, {r:9,c:5}, {r:7,c:5}, {r:1,c:5}, {r:1,c:10}, {r:3,c:10}, {r:3,c:14}, {r:9,c:14}, {r:1,c:14}]
+        },
+        {   // Stage 3 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+                [1,0,1,1,1,0,1,1,1,0,1,0,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,0,0,1,1,0,1,1,1,1,1,1,0,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1], 
+                [1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,0,1,0,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,1],
+                [1,0,0,0,1,1,0,0,0,0,1,1,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 5, c: 7 }, sw: { r: 1, c: 4 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 14 },
+            enemies: [ { r: 1, c: 8, speed: 1.7 }, { r: 3, c: 6, speed: 1.5 }, { r: 5, c: 12, speed: 1.9 }, { r: 7, c: 3, speed: 1.6 }, { r: 9, c: 7, speed: 1.8 } ],
+            hintPath: [{r:9,c:1}, {r:7,c:1}, {r:7,c:7}, {r:3,c:7}, {r:3,c:4}, {r:1,c:4}, {r:3,c:4}, {r:3,c:14}, {r:9,c:14}, {r:1,c:14}]
+        },
+        {   // Stage 4 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,1,0,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,1,0,1,0,1], 
+                [1,0,1,1,1,1,1,0,1,1,1,1,0,1,0,1], 
+                [1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,1], 
+                [1,1,1,0,1,1,1,0,1,0,1,1,1,1,0,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,0,1,0,1,1,1,0,1,0,1,1,1,1,0,1], 
+                [1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,1], 
+                [1,0,0,0,1,0,0,0,1,1,1,1,0,0,0,1], 
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 7, c: 5 }, sw: { r: 1, c: 7 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 14 },
+            enemies: [ { r: 3, c: 8, speed: 1.5 }, { r: 5, c: 4, speed: 1.8 }, { r: 7, c: 12, speed: 1.6 }, { r: 9, c: 9, speed: 1.7 } ],
+            hintPath: [{r:9,c:1}, {r:7,c:1}, {r:7,c:7}, {r:1,c:7}, {r:3,c:7}, {r:3,c:14}, {r:9,c:14}, {r:1,c:14}]
+        },
+        {   // Stage 5 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+                [1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1],
+                [1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1], 
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,0,0,0,1,1,1,1,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 3, c: 5 }, sw: { r: 9, c: 14 }, keyObj: { r: 1, c: 14 }, door: { r: 1, c: 2 },
+            enemies: [ { r: 1, c: 8, speed: 2.0 }, { r: 5, c: 8, speed: 1.5 }, { r: 7, c: 2, speed: 1.8 }, { r: 9, c: 9, speed: 1.7 } ],
+            hintPath: [{r:9,c:1}, {r:5,c:1}, {r:5,c:5}, {r:3,c:5}, {r:3,c:7}, {r:7,c:7}, {r:7,c:14}, {r:9,c:14}, {r:1,c:14}, {r:1,c:2}]
+        },
+        {   // Stage 6 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,0,1,0,1,1,1,1,0,1,1,0,1,0,1,1], 
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                [1,1,1,1,1,0,1,1,1,0,1,1,1,1,0,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,0,0,1,1,1,0,1,0,1], 
+                [1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1],
+                [1,1,1,0,1,0,1,1,1,0,1,1,1,1,1,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,1,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 5, c: 3 }, sw: { r: 3, c: 8 }, keyObj: { r: 1, c: 8 }, door: { r: 1, c: 14 },
+            enemies: [ { r: 1, c: 4, speed: 1.8 }, { r: 5, c: 11, speed: 1.6 }, { r: 7, c: 2, speed: 1.9 }, { r: 9, c: 11, speed: 1.7 }, {r:3, c:13, speed:1.5} ],
+            hintPath: [{r:9,c:1}, {r:5,c:1}, {r:5,c:3}, {r:5,c:8}, {r:3,c:8}, {r:1,c:8}, {r:1,c:14}]
+        },
+        {   // Stage 7 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,1,1,1,1,1,0,1],
+                [1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,0,1,0,1,1,0,1,0,1], 
+                [1,0,0,0,0,0,0,0,1,0,0,1,0,1,0,1],
+                [1,1,1,1,1,1,1,0,1,0,1,1,0,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,1,0,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 7, c: 3 }, sw: { r: 1, c: 14 }, keyObj: { r: 5, c: 9 }, door: { r: 1, c: 1 },
+            enemies: [ {r:3, c:4, speed:1.8}, {r:7, c:10, speed:1.6}, {r:9, c:7, speed:1.7}, {r:5, c:12, speed:2.0} ],
+            hintPath: [{r:9,c:1}, {r:7,c:1}, {r:7,c:3}, {r:7,c:7}, {r:1,c:7}, {r:1,c:14}, {r:3,c:14}, {r:3,c:9}, {r:5,c:9}, {r:5,c:14}, {r:9,c:14}, {r:9,c:1}, {r:1,c:1}]
+        },
+        {   // Stage 8 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,1,0,1,0,1],
+                [1,0,1,0,1,1,1,1,1,1,0,1,0,1,0,1],
+                [1,0,1,0,1,0,0,0,0,1,0,1,0,1,0,1],
+                [1,0,1,0,1,0,1,1,0,1,0,1,0,1,0,1],
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 3, c: 2 }, sw: { r: 7, c: 5 }, keyObj: { r: 7, c: 8 }, door: { r: 1, c: 14 },
+            enemies: [ {r:1, c:4, speed:2.2}, {r:3, c:10, speed:1.9}, {r:5, c:5, speed:2.1}, {r:9, c:12, speed:1.8}, {r:7, c:14, speed:2.0} ],
+            hintPath: [{r:9,c:1}, {r:3,c:1}, {r:3,c:5}, {r:7,c:5}, {r:9,c:5}, {r:9,c:8}, {r:7,c:8}, {r:9,c:8}, {r:9,c:14}, {r:1,c:14}]
+        },
+        {   // Stage 9 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,0,1,0,1,1,1,0,1,0,1,1,1,1,0,1],
+                [1,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1],
+                [1,0,1,1,1,0,1,1,1,1,1,1,0,1,0,1], 
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1], 
+                [1,0,1,0,1,1,1,1,1,0,1,1,1,1,0,1], 
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,0,1,1,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 5, c: 3 }, sw: { r: 1, c: 14 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 1 },
+            enemies: [ {r:3, c:7, speed:2.0}, {r:5, c:10, speed:1.9}, {r:7, c:3, speed:2.2}, {r:1, c:5, speed:2.1}, {r:9, c:8, speed:1.8} ],
+            hintPath: [{r:9,c:1}, {r:5,c:1}, {r:5,c:3}, {r:5,c:7}, {r:1,c:7}, {r:1,c:14}, {r:7,c:14}, {r:9,c:14}, {r:7,c:14}, {r:7,c:7}, {r:5,c:7}, {r:5,c:1}, {r:1,c:1}]
+        },
+        {   // Stage 10 
+            mapGrid: [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,0,1,0,1,1,0,1],
+                [1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,0,0,1], 
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,0,1,1,1,1,1,1,1,0,0,1,0,1], 
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                [1,0,1,1,1,0,1,1,1,0,1,1,1,1,0,1],
+                [1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            player: { r: 9, c: 1 }, box: { r: 5, c: 5 }, sw: { r: 1, c: 14 }, keyObj: { r: 9, c: 14 }, door: { r: 1, c: 1 },
+            enemies: [ {r:1, c:7, speed:2.3}, {r:3, c:11, speed:2.1}, {r:5, c:1, speed:2.4}, {r:7, c:14, speed:2.2}, {r:9, c:5, speed:2.0}, {r:5, c:10, speed:1.9} ],
+            hintPath: [{r:9,c:1}, {r:5,c:1}, {r:5,c:5}, {r:5,c:12}, {r:1,c:12}, {r:1,c:14}, {r:5,c:14}, {r:9,c:14}, {r:5,c:14}, {r:5,c:1}, {r:1,c:1}]
+        }
+    ];
+
+    let currentLevelIndex = 0;
+    let maxUnlockedLevelIndex = localStorage.getItem('nightmare_labyrinth_unlocked') 
+                                ? parseInt(localStorage.getItem('nightmare_labyrinth_unlocked')) 
+                                : 0;
+
+    let walls = [];
+    let player, box, sw, keyObj, door, enemies;
+    let gameState = 'start'; 
+    let keys = {};
+    let msgTimer = 0;
+    let frameCount = 0;
+
+    // ヒント機能の変数
+    let hintTimer = 0; 
+    let currentHintPath = [];
+
+    // ダイアログ（ストーリー）用の変数
+    let dialogueLines = [];
+    let currentDialogueIndex = 0;
+    let dialogueCharIndex = 0;
+
+    // --- Web Audio API によるサウンド生成 ---
+    let audioCtx;
+    let isAudioInit = false;
+    let bgmOsc;
+    let bgmGain;
+    let creakOsc; // 高音の不協和音用
+    let heartbeatInterval; 
+
+    function initAudio() {
+        if (isAudioInit) return;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            isAudioInit = true;
+            playBGM();
+        } catch(e) {
+            console.log("Web Audio API not supported.");
+        }
+    }
+
+    function playBGM() {
+        if(!audioCtx) return;
+        if(bgmOsc) bgmOsc.stop();
+        if(creakOsc) creakOsc.stop();
+        
+        // 1. 地鳴りのような低音ドローン
+        bgmOsc = audioCtx.createOscillator();
+        bgmGain = audioCtx.createGain();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        bgmOsc.type = 'sawtooth';
+        bgmOsc.frequency.value = 45; // より低く重い音に
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.2; // 揺らぎの速度を上げる
+        lfoGain.gain.value = 10; // 揺らぎの幅を広げて不安感を煽る
+        lfo.connect(lfoGain);
+        lfoGain.connect(bgmOsc.frequency);
+        filter.type = 'lowpass';
+        filter.frequency.value = 150; // 音をこもらせる
+        bgmGain.gain.value = 0.1; 
+
+        // 2. 金属が軋むような不気味な高音（不協和音）
+        creakOsc = audioCtx.createOscillator();
+        const creakGain = audioCtx.createGain();
+        const creakLfo = audioCtx.createOscillator();
+        const creakLfoGain = audioCtx.createGain();
+        
+        creakOsc.type = 'triangle';
+        creakOsc.frequency.value = 340; // 不快感のある高めの周波数
+        creakLfo.type = 'sine';
+        creakLfo.frequency.value = 0.08; // ゆっくりうねる
+        creakLfoGain.gain.value = 30;
+        creakLfo.connect(creakLfoGain);
+        creakLfoGain.connect(creakOsc.frequency);
+        creakGain.gain.value = 0.015; // 音量は小さめにして背後で鳴らす
+
+        // 結線
+        bgmOsc.connect(filter);
+        filter.connect(bgmGain);
+        bgmGain.connect(audioCtx.destination);
+        
+        creakOsc.connect(creakGain);
+        creakGain.connect(audioCtx.destination);
+
+        bgmOsc.start();
+        lfo.start();
+        creakOsc.start();
+        creakLfo.start();
+
+        if (heartbeatInterval) clearInterval(heartbeatInterval);
+        heartbeatInterval = setInterval(() => {
+            if (!audioCtx || audioCtx.state !== 'running' || (gameState !== 'play' && gameState !== 'start')) return;
+            
+            const now = audioCtx.currentTime;
+            
+            // ドクッ (1回目) - より重く響くようにピッチを調整
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = 'sine'; 
+            osc1.frequency.setValueAtTime(80, now); // 低く
+            osc1.frequency.exponentialRampToValueAtTime(10, now + 0.15); // 長く響かせる
+            gain1.gain.setValueAtTime(0, now);
+            gain1.gain.linearRampToValueAtTime(2.5, now + 0.02); // アタックをさらに強くして音量アップ
+            gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.25);
+
+            // ドクッ (2回目)
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(100, now + 0.25);
+            osc2.frequency.exponentialRampToValueAtTime(10, now + 0.4);
+            gain2.gain.setValueAtTime(0, now + 0.25);
+            gain2.gain.linearRampToValueAtTime(1.8, now + 0.27); // 音量アップ
+            gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start(now + 0.25);
+            osc2.stop(now + 0.55);
+
+            // ダッキング効果の調整
+            if (bgmGain) {
+                bgmGain.gain.cancelScheduledValues(now);
+                bgmGain.gain.setValueAtTime(0.1, now);
+                bgmGain.gain.linearRampToValueAtTime(0.01, now + 0.1); 
+                bgmGain.gain.linearRampToValueAtTime(0.1, now + 0.6); 
+            }
+
+        }, 1200); 
+
+        // 3. ランダムな環境音（遠くの地鳴りや呻き声のようなもの）を追加
+        setInterval(() => {
+            if (!audioCtx || audioCtx.state !== 'running' || (gameState !== 'play' && gameState !== 'start')) return;
+            if (Math.random() < 0.4) { // 40%の確率で発生
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(30 + Math.random() * 20, now); // 30〜50Hzの超低音
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.03, now + 1.5); // 音量を0.1から0.03に下げて目立ちすぎないように
+                gain.gain.linearRampToValueAtTime(0, now + 4); // ゆっくり消える
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 4);
+            }
+        }, 5000); 
+    }
+
+    function playSound(type) {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const gain = audioCtx.createGain();
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'attack') {
+            // 最初のシンプルな電子音に戻す
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, now); 
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+            gain.gain.setValueAtTime(0.03, now); 
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.connect(gain);
+            osc.start(now);
+            osc.stop(now + 0.1);
+
+        } else if (type === 'key') {
+            // 最初のシンプルな電子音に戻す
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1500, now);
+            osc.frequency.linearRampToValueAtTime(2000, now + 0.1);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.connect(gain);
+            osc.start(now);
+            osc.stop(now + 0.5);
+
+        } else if (type === 'switch') {
+            // 重い石や金属が動く鈍い音
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(70, now);
+            osc.frequency.exponentialRampToValueAtTime(20, now + 0.25);
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 250;
+            
+            osc.connect(filter);
+            filter.connect(gain);
+
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'gameover') {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(80, now);
+            osc.frequency.exponentialRampToValueAtTime(10, now + 2);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 2);
+            osc.connect(gain);
+            osc.start(now);
+            osc.stop(now + 2);
+        } else if (type === 'footstep') {
+            // ザッという擦れる足音や箱の移動音
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(60, now);
+            osc.frequency.exponentialRampToValueAtTime(15, now + 0.08);
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 350;
+            
+            osc.connect(filter);
+            filter.connect(gain);
+
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.08);
+        } else if (type === 'text') {
+            // テキストが1文字表示される時のポポポ音
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400 + Math.random() * 50, now); // ピッチを少し揺らして声っぽく
+            gain.gain.setValueAtTime(0.02, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        }
+    }
+
+    // --- ゲームロジック ---
+
+    function rectIntersect(r1, r2) {
+        return !(r2.x >= r1.x + r1.w || 
+                 r2.x + r2.w <= r1.x || 
+                 r2.y >= r1.y + r1.h ||
+                 r2.y + r2.h <= r1.y);
+    }
+
+    function showMessage(text) {
+        messageBox.innerText = text;
+        messageBox.style.opacity = 1;
+        msgTimer = 180; 
+    }
+
+    function updateLevelSelectUI() {
+        if (maxUnlockedLevelIndex > 0) {
+            levelSelectContainer.classList.remove('hidden');
+            levelSelect.innerHTML = '';
+            for (let i = 0; i <= maxUnlockedLevelIndex; i++) {
+                if (i < levelData.length) {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.text = 'ステージ ' + (i + 1);
+                    if (i === currentLevelIndex) opt.selected = true;
+                    levelSelect.appendChild(opt);
+                }
+            }
+        } else {
+            levelSelectContainer.classList.add('hidden');
+        }
+    }
+
+    function initMap() {
+        const grid = levelData[currentLevelIndex].mapGrid;
+        walls = [];
+        for(let r=0; r<ROWS; r++){
+            for(let c=0; c<COLS; c++){
+                if(grid[r][c] === 1) {
+                    walls.push({x: c*TILE_SIZE, y: r*TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE});
+                }
+            }
+        }
+    }
+
+    function initObjects() {
+        const data = levelData[currentLevelIndex];
+        
+        player = {
+            x: data.player.c * TILE_SIZE + 10,
+            y: data.player.r * TILE_SIZE + 10,
+            w: 30, h: 30,
+            speed: 2.8, 
+            vx: 0, vy: 0,
+            dir: 'up',
+            hasKey: false,
+            attackTimer: 0,
+            attackCooldown: 0
+        };
+
+        box = { 
+            x: data.box.c * TILE_SIZE + 5, 
+            y: data.box.r * TILE_SIZE + 5, 
+            w: 40, h: 40, 
+            startX: data.box.c * TILE_SIZE + 5, 
+            startY: data.box.r * TILE_SIZE + 5 
+        };
+        sw = { 
+            x: data.sw.c * TILE_SIZE + 5, 
+            y: data.sw.r * TILE_SIZE + 5, 
+            w: 40, h: 40, 
+            isPressed: false 
+        };
+        keyObj = { 
+            x: data.keyObj.c * TILE_SIZE + 10, 
+            y: data.keyObj.r * TILE_SIZE + 10, 
+            w: 30, h: 30, 
+            state: 'locked' 
+        };
+        door = { 
+            x: data.door.c * TILE_SIZE, 
+            y: data.door.r * TILE_SIZE, 
+            w: TILE_SIZE, h: TILE_SIZE 
+        };
+
+        enemies = data.enemies.map(e => ({
+            x: e.c * TILE_SIZE + 10, 
+            y: e.r * TILE_SIZE + 10, 
+            w: 30, h: 30, 
+            speed: e.speed, 
+            stunTimer: 0
+        }));
+
+        currentHintPath = [];
+        if (data.hintPath) {
+            data.hintPath.forEach(p => {
+                currentHintPath.push({c: p.c, r: p.r});
+            });
+        }
+    }
+
+    function initGame() {
+        initMap();
+        initObjects();
+
+        itemStatus.innerText = "なし";
+        itemStatus.style.color = "#aaa";
+        stageDisplay.innerText = currentLevelIndex + 1;
+        
+        hintTimer = 0; 
+        frameCount = 0;
+
+        if (currentLevelIndex === 0) {
+            gameState = 'dialogue';
+            dialogueLines = [
+                "Where am I...?",
+                "I think I fell from...",
+                "...somewhere.",
+                "I can hear something in the distance...",
+                "I need to get out of here.",
+                "Fast."
+            ];
+            currentDialogueIndex = 0;
+            dialogueCharIndex = 0;
+            hud.classList.add('hidden');
+            hintBtnUI.classList.add('hidden');
+            messageBox.style.opacity = 0;
+        } else {
+            gameState = 'play';
+            hud.classList.remove('hidden');
+            hintBtnUI.classList.remove('hidden');
+            showMessage("脱出口を探せ...");
+        }
+    }
+
+    function showHint() {
+        if (gameState !== 'play') return;
+        if (hintTimer <= 0) {
+            playSound('switch');
+            showMessage("道筋が一瞬見えた...");
+        }
+        hintTimer = 120; 
+    }
+
+    // イベントリスナー
+    window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code) > -1) {
+            e.preventDefault();
+        }
+
+        if (e.code === 'Space' && gameState === 'dialogue') {
+            if (dialogueCharIndex < dialogueLines[currentDialogueIndex].length) {
+                dialogueCharIndex = dialogueLines[currentDialogueIndex].length;
+            } else {
+                currentDialogueIndex++;
+                dialogueCharIndex = 0;
+                if (currentDialogueIndex >= dialogueLines.length) {
+                    gameState = 'play';
+                    hud.classList.remove('hidden');
+                    hintBtnUI.classList.remove('hidden');
+                    showMessage("脱出口を探せ...");
+                    keys['Space'] = false; 
+                }
+            }
+            return; 
+        }
+
+        if (e.code === 'KeyR' && gameState === 'play') {
+            box.x = box.startX;
+            box.y = box.startY;
+            playSound('switch');
+            showMessage("箱の位置をリセットした。");
+            keys['KeyR'] = false; 
+        }
+        if (e.code === 'KeyH' && gameState === 'play') {
+            showHint();
+            keys['KeyH'] = false;
+        }
+    });
+    window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+    });
+
+    hintBtnUI.addEventListener('click', showHint);
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+        initAudio();
+        if (!levelSelectContainer.classList.contains('hidden')) {
+            currentLevelIndex = parseInt(levelSelect.value);
+        }
+        startScreen.classList.add('hidden');
+        initGame();
+        requestAnimationFrame(gameLoop);
+    });
+
+    document.getElementById('retryBtn').addEventListener('click', () => {
+        gameOverScreen.classList.add('hidden');
+        if(isAudioInit) playBGM(); 
+        initGame();
+        requestAnimationFrame(gameLoop);
+    });
+
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+        clearScreen.classList.add('hidden');
+        if(isAudioInit) playBGM();
+        initGame();
+        requestAnimationFrame(gameLoop);
+    });
+
+    document.getElementById('nextLevelBtn').addEventListener('click', () => {
+        clearScreen.classList.add('hidden');
+        currentLevelIndex++;
+        if(isAudioInit) playBGM();
+        initGame();
+        requestAnimationFrame(gameLoop);
+    });
+
+    function backToTitle() {
+        gameOverScreen.classList.add('hidden');
+        clearScreen.classList.add('hidden');
+        hud.classList.add('hidden');
+        hintBtnUI.classList.add('hidden');
+        gameState = 'start';
+        updateLevelSelectUI();
+        startScreen.classList.remove('hidden');
+        draw(); 
+    }
+
+    document.getElementById('backToTitleBtn1').addEventListener('click', backToTitle);
+    document.getElementById('backToTitleBtn2').addEventListener('click', backToTitle);
+
+    function update() {
+        frameCount++;
+
+        if (gameState === 'dialogue') {
+            if (frameCount % 3 === 0 && dialogueCharIndex < dialogueLines[currentDialogueIndex].length) {
+                dialogueCharIndex++;
+                playSound('text');
+            }
+            return; 
+        }
+
+        if(gameState !== 'play') return;
+
+        if(msgTimer > 0) {
+            msgTimer--;
+            if(msgTimer <= 0) messageBox.style.opacity = 0;
+        }
+
+        if(hintTimer > 0) {
+            hintTimer--; 
+        }
+
+        if(player.attackTimer > 0) player.attackTimer--;
+        if(player.attackCooldown > 0) player.attackCooldown--;
+
+        player.vx = 0;
+        player.vy = 0;
+
+        if(player.attackTimer <= 0) {
+            if(keys['ArrowUp'] || keys['KeyW']) { player.vy = -player.speed; player.dir = 'up'; }
+            if(keys['ArrowDown'] || keys['KeyS']) { player.vy = player.speed; player.dir = 'down'; }
+            if(keys['ArrowLeft'] || keys['KeyA']) { player.vx = -player.speed; player.dir = 'left'; }
+            if(keys['ArrowRight'] || keys['KeyD']) { player.vx = player.speed; player.dir = 'right'; }
+
+            if(player.vx !== 0 && player.vy !== 0) {
+                player.vx *= 0.707;
+                player.vy *= 0.707;
+            }
+
+            if((player.vx !== 0 || player.vy !== 0) && frameCount % 15 === 0) {
+                playSound('footstep');
+            }
+
+            if(keys['Space'] && player.attackCooldown <= 0) {
+                player.attackTimer = 15; 
+                player.attackCooldown = 30; 
+                playSound('attack'); 
+                
+                let hitBox = {x:0, y:0, w:0, h:0};
+                let reach = 45; 
+                let width = 50;
+                if(player.dir === 'up') { hitBox = {x: player.x - 10, y: player.y - reach, w: width, h: reach}; }
+                else if(player.dir === 'down') { hitBox = {x: player.x - 10, y: player.y + player.h, w: width, h: reach}; }
+                else if(player.dir === 'left') { hitBox = {x: player.x - reach, y: player.y - 10, w: reach, h: width}; }
+                else if(player.dir === 'right') { hitBox = {x: player.x + player.w, y: player.y - 10, w: reach, h: width}; }
+
+                for(let e of enemies) {
+                    if(rectIntersect(hitBox, e) && e.stunTimer <= 0) {
+                        e.stunTimer = 150; 
+                        
+                        let dx = (e.x + e.w/2) - (player.x + player.w/2);
+                        let dy = (e.y + e.h/2) - (player.y + player.h/2);
+                        let mag = Math.hypot(dx, dy);
+                        if(mag > 0) {
+                            e.x += (dx/mag) * 30;
+                            e.y += (dy/mag) * 30;
+                        }
+                    }
+                }
+            }
+        }
+
+        player.x += player.vx;
+        for(let w of walls) {
+            if(rectIntersect(player, w)) {
+                if(player.vx > 0) player.x = w.x - player.w;
+                else if(player.vx < 0) player.x = w.x + w.w;
+            }
+        }
+        
+        if(rectIntersect(player, door)) {
+            if(player.hasKey) {
+                handleStageClear();
+                return;
+            } else {
+                if(player.vx > 0) player.x = door.x - player.w;
+                else if(player.vx < 0) player.x = door.x + door.w;
+                showMessage("扉には鍵がかかっている...");
+            }
+        }
+
+        let boxMoved = false;
+        if(rectIntersect(player, box)) {
+            box.x += player.vx;
+            if(player.vx !== 0) boxMoved = true;
+            for(let w of walls) {
+                if(rectIntersect(box, w)) {
+                    if(player.vx > 0) box.x = w.x - box.w;
+                    else if(player.vx < 0) box.x = w.x + w.w;
+                    boxMoved = false;
+                }
+            }
+            if(rectIntersect(box, door)) {
+                if(player.vx > 0) box.x = door.x - box.w;
+                else if(player.vx < 0) box.x = door.x + door.w;
+                boxMoved = false;
+            }
+            
+            if(player.vx > 0) player.x = box.x - player.w;
+            else if(player.vx < 0) player.x = box.x + box.w;
+        }
+
+        player.y += player.vy;
+        for(let w of walls) {
+            if(rectIntersect(player, w)) {
+                if(player.vy > 0) player.y = w.y - player.h;
+                else if(player.vy < 0) player.y = w.y + w.h;
+            }
+        }
+
+        if(rectIntersect(player, door)) {
+            if(player.hasKey) {
+                handleStageClear();
+                return;
+            } else {
+                if(player.vy > 0) player.y = door.y - player.h;
+                else if(player.vy < 0) player.y = door.y + door.h;
+                showMessage("扉には鍵がかかっている...");
+            }
+        }
+
+        if(rectIntersect(player, box)) {
+            box.y += player.vy;
+            if(player.vy !== 0) boxMoved = true;
+            for(let w of walls) {
+                if(rectIntersect(box, w)) {
+                    if(player.vy > 0) box.y = w.y - box.h;
+                    else if(player.vy < 0) box.y = w.y + w.h;
+                    boxMoved = false;
+                }
+            }
+            if(rectIntersect(box, door)) {
+                if(player.vy > 0) box.y = door.y - box.h;
+                else if(player.vy < 0) box.y = door.y + door.h;
+                boxMoved = false;
+            }
+
+            if(player.vy > 0) player.y = box.y - player.h;
+            else if(player.vy < 0) player.y = box.y + box.h;
+        }
+
+        if(boxMoved && frameCount % 12 === 0) {
+            playSound('footstep'); 
+        }
+
+        let wasPressed = sw.isPressed;
+        if(rectIntersect(box, sw)) {
+            sw.isPressed = true;
+            if(!wasPressed) {
+                playSound('switch');
+                showMessage("遠くで何かのロックが解除される音がした...");
+            }
+        } else {
+            sw.isPressed = false;
+        }
+
+        if(sw.isPressed && !player.hasKey) {
+            keyObj.state = 'unlocked';
+        } else if(!player.hasKey) {
+            keyObj.state = 'locked';
+        }
+
+        if(keyObj.state === 'unlocked' && rectIntersect(player, keyObj)) {
+            player.hasKey = true;
+            keyObj.state = 'empty';
+            itemStatus.innerText = "古い鍵";
+            itemStatus.style.color = "#ffd700";
+            playSound('key');
+            showMessage("小箱を開け、古い鍵を手に入れた！扉が開くはずだ。");
+        }
+
+        if (currentHintPath.length > 0) {
+            let px = player.x + player.w/2;
+            let py = player.y + player.h/2;
+            let target = currentHintPath[0];
+            let tx = target.c * TILE_SIZE + TILE_SIZE/2;
+            let ty = target.r * TILE_SIZE + TILE_SIZE/2;
+            
+            if (Math.hypot(px - tx, py - ty) < TILE_SIZE * 0.8) {
+                currentHintPath.shift();
+            }
+        }
+
+        for(let e of enemies) {
+            if(e.stunTimer > 0) {
+                e.stunTimer--;
+                continue;
+            }
+
+            let dx = (player.x + player.w/2) - (e.x + e.w/2);
+            let dy = (player.y + player.h/2) - (e.y + e.h/2);
+            let dist = Math.hypot(dx, dy);
+
+            if(dist < 350) { 
+                let vx = (dx / dist) * e.speed;
+                let vy = (dy / dist) * e.speed;
+
+                e.x += vx;
+                for(let w of walls) {
+                    if(rectIntersect(e, w)) {
+                        if(vx > 0) e.x = w.x - e.w;
+                        else if(vx < 0) e.x = w.x + w.w;
+                    }
+                }
+                if(rectIntersect(e, door)) {
+                    if(vx > 0) e.x = door.x - e.w;
+                    else if(vx < 0) e.x = door.x + door.w;
+                }
+
+                e.y += vy;
+                for(let w of walls) {
+                    if(rectIntersect(e, w)) {
+                        if(vy > 0) e.y = w.y - e.h;
+                        else if(vy < 0) e.y = w.y + w.h;
+                    }
+                }
+                if(rectIntersect(e, door)) {
+                    if(vy > 0) e.y = door.y - e.h;
+                    else if(vy < 0) e.y = door.y + door.h;
+                }
+            }
+
+            if(rectIntersect(player, e) && e.stunTimer <= 0 && player.attackTimer <= 0) {
+                gameState = 'gameover';
+                playSound('gameover');
+                hud.classList.add('hidden');
+                hintBtnUI.classList.add('hidden');
+                gameOverScreen.classList.remove('hidden');
+            }
+        }
+    }
+
+    function handleStageClear() {
+        gameState = 'clear';
+        playSound('key'); 
+        hud.classList.add('hidden');
+        hintBtnUI.classList.add('hidden');
+        
+        if (currentLevelIndex < levelData.length - 1) {
+            if (maxUnlockedLevelIndex <= currentLevelIndex) {
+                maxUnlockedLevelIndex = currentLevelIndex + 1;
+                localStorage.setItem('nightmare_labyrinth_unlocked', maxUnlockedLevelIndex);
+            }
+            document.getElementById('nextLevelBtn').classList.remove('hidden');
+            document.getElementById('clearMsg').innerText = "ステージ " + (currentLevelIndex + 1) + " をクリアした！";
+        } else {
+            document.getElementById('nextLevelBtn').classList.add('hidden');
+            document.getElementById('clearMsg').innerText = "すべての悪夢から脱出できた！おめでとう！";
+        }
+        
+        clearScreen.classList.remove('hidden');
+    }
+
+    function draw() {
+        ctx.fillStyle = '#242430'; 
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = '#2c2c3a';
+        ctx.lineWidth = 1;
+        for(let r=0; r<=ROWS; r++) {
+            ctx.beginPath(); ctx.moveTo(0, r*TILE_SIZE); ctx.lineTo(canvas.width, r*TILE_SIZE); ctx.stroke();
+        }
+        for(let c=0; c<=COLS; c++) {
+            ctx.beginPath(); ctx.moveTo(c*TILE_SIZE, 0); ctx.lineTo(c*TILE_SIZE, canvas.height); ctx.stroke();
+        }
+
+        if (hintTimer > 0 && currentHintPath.length > 0) {
+            ctx.save();
+            let alpha = Math.min(0.5, hintTimer / 30); 
+            ctx.strokeStyle = `rgba(150, 200, 255, ${alpha})`; 
+            ctx.lineWidth = 4;
+            ctx.setLineDash([8, 8]); 
+            ctx.lineDashOffset = -frameCount * 0.5; 
+
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.w/2, player.y + player.h/2);
+            for (let i = 0; i < currentHintPath.length; i++) {
+                let p = currentHintPath[i];
+                ctx.lineTo(p.c * TILE_SIZE + TILE_SIZE/2, p.r * TILE_SIZE + TILE_SIZE/2);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.fillStyle = sw.isPressed ? '#44aa44' : '#884444';
+        ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sw.x, sw.y, sw.w, sw.h);
+
+        ctx.save();
+        ctx.translate(keyObj.x, keyObj.y);
+        
+        ctx.fillStyle = '#2a2a35';
+        ctx.fillRect(0, 10, 30, 20);
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 10, 30, 20);
+
+        if (keyObj.state === 'locked') {
+            ctx.fillStyle = '#3a3a45';
+            ctx.beginPath();
+            ctx.moveTo(0, 10);
+            ctx.lineTo(15, 0);
+            ctx.lineTo(30, 10);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#aa4444';
+            ctx.fillRect(12, 15, 6, 6);
+        } else if (keyObj.state === 'unlocked') {
+            ctx.fillStyle = '#3a3a45';
+            ctx.beginPath();
+            ctx.moveTo(0, 10);
+            ctx.lineTo(5, -5);
+            ctx.lineTo(25, 0);
+            ctx.lineTo(30, 10);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.4)';
+            ctx.beginPath();
+            ctx.arc(15, 10, 12, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(10, 10, 10, 4);
+        } else if (keyObj.state === 'empty') {
+            ctx.fillStyle = '#2a2a35';
+            ctx.beginPath();
+            ctx.moveTo(0, 10);
+            ctx.lineTo(0, -10);
+            ctx.lineTo(30, -5);
+            ctx.lineTo(30, 10);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#111';
+            ctx.fillRect(4, 12, 22, 10);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#a06030'; 
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.strokeStyle = '#4a2511'; 
+        ctx.lineWidth = 3;
+        ctx.strokeRect(box.x, box.y, box.w, box.h);
+        ctx.beginPath();
+        ctx.moveTo(box.x, box.y); ctx.lineTo(box.x + box.w, box.y + box.h);
+        ctx.moveTo(box.x + box.w, box.y); ctx.lineTo(box.x, box.y + box.h);
+        ctx.stroke();
+
+        ctx.fillStyle = '#556';
+        ctx.fillRect(door.x, door.y, door.w, door.h);
+        ctx.strokeStyle = '#334';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(door.x+5, door.y+5, door.w-10, door.h-10);
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(door.x + door.w/2, door.y + door.h/2 - 2, 4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillRect(door.x + door.w/2 - 2, door.y + door.h/2 - 2, 4, 8);
+
+        for(let e of enemies) {
+            ctx.fillStyle = e.stunTimer > 0 ? '#444' : '#111';
+            ctx.beginPath();
+            let time = Date.now() / 200;
+            let jiggle = e.stunTimer > 0 ? 0 : 3;
+            ctx.moveTo(e.x + e.w/2, e.y);
+            ctx.quadraticCurveTo(e.x + e.w + Math.sin(time)*jiggle, e.y + e.h/2, e.x + e.w/2, e.y + e.h);
+            ctx.quadraticCurveTo(e.x - Math.cos(time)*jiggle, e.y + e.h/2, e.x + e.w/2, e.y);
+            ctx.fill();
+
+            ctx.fillStyle = e.stunTimer > 0 ? '#aa5555' : '#ff3333';
+            ctx.beginPath();
+            ctx.arc(e.x + e.w/2 - 6, e.y + e.h/2 - 2, 3, 0, Math.PI*2);
+            ctx.arc(e.x + e.w/2 + 6, e.y + e.h/2 - 2, 3, 0, Math.PI*2);
+            ctx.fill();
+            
+            if(e.stunTimer > 0) {
+                ctx.strokeStyle = '#111';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(e.x + e.w/2 - 8, e.y + e.h/2 - 4); ctx.lineTo(e.x + e.w/2 - 4, e.y + e.h/2);
+                ctx.moveTo(e.x + e.w/2 - 4, e.y + e.h/2 - 4); ctx.lineTo(e.x + e.w/2 - 8, e.y + e.h/2);
+                ctx.moveTo(e.x + e.w/2 + 4, e.y + e.h/2 - 4); ctx.lineTo(e.x + e.w/2 + 8, e.y + e.h/2);
+                ctx.moveTo(e.x + e.w/2 + 8, e.y + e.h/2 - 4); ctx.lineTo(e.x + e.w/2 + 4, e.y + e.h/2);
+                ctx.stroke();
+            }
+        }
+
+        if(gameState === 'play' || gameState === 'clear') {
+            ctx.save();
+            ctx.translate(player.x + player.w/2, player.y + player.h/2);
+            
+            ctx.scale(1.5, 1.5); 
+            
+            const hoodColor = '#686875'; 
+            const shadowColor = '#050508'; 
+            const skinColor = '#e0c0c0'; 
+            
+            const legColor = '#c8a898'; 
+            ctx.strokeStyle = legColor;
+            ctx.lineWidth = 2; 
+            ctx.beginPath();
+            let walkOffset = (player.vx !== 0 || player.vy !== 0) ? Math.sin(frameCount * 0.5) * 4 : 0;
+            
+            let leftFootX = -3 + walkOffset;
+            let rightFootX = 3 - walkOffset;
+            let footY = 15; 
+
+            ctx.moveTo(-3, 6); ctx.lineTo(leftFootX, footY);
+            ctx.moveTo(3, 6); ctx.lineTo(rightFootX, footY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            if (player.dir === 'left') {
+                ctx.moveTo(leftFootX, footY); ctx.lineTo(leftFootX - 2, footY);
+                ctx.moveTo(rightFootX, footY); ctx.lineTo(rightFootX - 2, footY);
+            } else if (player.dir === 'right') {
+                ctx.moveTo(leftFootX, footY); ctx.lineTo(leftFootX + 2, footY);
+                ctx.moveTo(rightFootX, footY); ctx.lineTo(rightFootX + 2, footY);
+            } else if (player.dir === 'down') {
+                ctx.moveTo(leftFootX, footY); ctx.lineTo(leftFootX - 2, footY);
+                ctx.moveTo(rightFootX, footY); ctx.lineTo(rightFootX + 2, footY);
+            }
+            ctx.stroke();
+
+            if (player.dir === 'up') {
+                ctx.fillStyle = hoodColor;
+                ctx.beginPath();
+                ctx.moveTo(-4, -1);
+                ctx.bezierCurveTo(-6, 2, -7, 6, -5, 10);
+                ctx.quadraticCurveTo(0, 11, 5, 10);
+                ctx.bezierCurveTo(7, 6, 6, 2, 4, -1);
+                ctx.fill();
+                ctx.beginPath(); ctx.arc(0, -5, 7.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-2.5, -11); ctx.lineTo(0, -16); ctx.lineTo(2.5, -11); ctx.fill(); 
+            } else if (player.dir === 'down') {
+                ctx.fillStyle = hoodColor;
+                ctx.beginPath();
+                ctx.moveTo(-4, -1);
+                ctx.bezierCurveTo(-6, 2, -7, 6, -5, 10);
+                ctx.quadraticCurveTo(0, 11, 5, 10);
+                ctx.bezierCurveTo(7, 6, 6, 2, 4, -1);
+                ctx.fill();
+                ctx.beginPath(); ctx.arc(0, -5, 7.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-2.5, -11); ctx.lineTo(0, -16); ctx.lineTo(2.5, -11); ctx.fill(); 
+                ctx.fillStyle = shadowColor;
+                ctx.beginPath(); ctx.arc(0, -3.5, 5.5, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = skinColor;
+                ctx.beginPath(); ctx.arc(0, 0.5, 2.5, 0, Math.PI, false); ctx.fill();
+            } else if (player.dir === 'left') {
+                ctx.fillStyle = hoodColor;
+                ctx.beginPath();
+                ctx.moveTo(1, -2);
+                ctx.bezierCurveTo(3, 1, 4, 6, 2, 10);
+                ctx.quadraticCurveTo(0, 11, -3, 9);
+                ctx.bezierCurveTo(-4, 4, -2, 1, -1, -2);
+                ctx.fill();
+                ctx.beginPath(); ctx.arc(1, -5, 7.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(4, -10); ctx.lineTo(10, -9); ctx.lineTo(7, -2); ctx.fill(); 
+                ctx.fillStyle = shadowColor;
+                ctx.beginPath(); ctx.ellipse(-3.5, -3.5, 2.5, 5, -0.2, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = skinColor;
+                ctx.beginPath(); ctx.ellipse(-5.5, 0.5, 1, 1.5, -0.2, 0, Math.PI*2); ctx.fill();
+            } else if (player.dir === 'right') {
+                ctx.fillStyle = hoodColor;
+                ctx.beginPath();
+                ctx.moveTo(-1, -2);
+                ctx.bezierCurveTo(-3, 1, -4, 6, -2, 10);
+                ctx.quadraticCurveTo(0, 11, 3, 9);
+                ctx.bezierCurveTo(4, 4, 2, 1, 1, -2);
+                ctx.fill();
+                ctx.beginPath(); ctx.arc(-1, -5, 7.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(-10, -9); ctx.lineTo(-7, -2); ctx.fill(); 
+                ctx.fillStyle = shadowColor;
+                ctx.beginPath(); ctx.ellipse(3.5, -3.5, 2.5, 5, 0.2, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = skinColor;
+                ctx.beginPath(); ctx.ellipse(5.5, 0.5, 1, 1.5, 0.2, 0, Math.PI*2); ctx.fill();
+            }
+
+            let leftHandX = 0, leftHandY = 0;
+            let rightHandX = 0, rightHandY = 0;
+            let knifeBaseAngle = 0;
+            let attackOffsetX = 0, attackOffsetY = 0;
+
+            if (player.dir === 'up') {
+                leftHandX = -6; leftHandY = 6;
+                rightHandX = 6; rightHandY = 6;
+                knifeBaseAngle = 0;
+                attackOffsetX = 0; attackOffsetY = -6;
+            } else if (player.dir === 'down') {
+                leftHandX = 6; leftHandY = 6;
+                rightHandX = -6; rightHandY = 6;
+                knifeBaseAngle = Math.PI;
+                attackOffsetX = 0; attackOffsetY = 6;
+            } else if (player.dir === 'left') {
+                leftHandX = -2; leftHandY = 7; 
+                rightHandX = 2; rightHandY = 7; 
+                knifeBaseAngle = -Math.PI / 2;
+                attackOffsetX = -6; attackOffsetY = 0;
+            } else if (player.dir === 'right') {
+                leftHandX = -2; leftHandY = 7; 
+                rightHandX = 2; rightHandY = 7; 
+                knifeBaseAngle = Math.PI / 2;
+                attackOffsetX = 6; attackOffsetY = 0;
+            }
+
+            ctx.save();
+            ctx.translate(leftHandX, leftHandY);
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            let knifeSwing = 0;
+            let currentRightHandX = rightHandX;
+            let currentRightHandY = rightHandY;
+
+            if (player.attackTimer > 0) {
+                let progress = (15 - player.attackTimer) / 15;
+                knifeSwing = knifeBaseAngle - Math.PI/3 + progress * Math.PI;
+                currentRightHandX += attackOffsetX;
+                currentRightHandY += attackOffsetY;
+            } else {
+                knifeSwing = knifeBaseAngle + Math.PI / 6; 
+            }
+
+            ctx.translate(currentRightHandX, currentRightHandY);
+            ctx.rotate(knifeSwing);
+
+            ctx.fillStyle = '#111';
+            ctx.fillRect(-1.5, -4, 3, 8);
+            
+            ctx.fillStyle = '#b0b0b0'; 
+            ctx.beginPath();
+            ctx.moveTo(-2.5, -4);
+            ctx.lineTo(0, -18);
+            ctx.lineTo(2.5, -4);
+            ctx.fill();
+            
+            ctx.fillStyle = '#eaeaea';
+            ctx.beginPath();
+            ctx.moveTo(0, -4);
+            ctx.lineTo(0, -17);
+            ctx.lineTo(1.5, -4);
+            ctx.fill();
+
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+
+            if(player.attackTimer > 0) {
+                ctx.save();
+                ctx.rotate(knifeBaseAngle);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                let swing = (15 - player.attackTimer) / 15; 
+                ctx.arc(0, 0, 35, -Math.PI*0.5 + swing*Math.PI*0.8, 0 + swing*Math.PI*0.8);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore(); 
+        }
+
+        for(let w of walls) {
+            ctx.fillStyle = '#353545'; 
+            ctx.fillRect(w.x, w.y, w.w, w.h - 10);
+            ctx.fillStyle = '#1a1a24'; 
+            ctx.fillRect(w.x, w.y + w.h - 10, w.w, 10);
+            
+            ctx.strokeStyle = '#151520';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(w.x, w.y, w.w, w.h - 10);
+        }
+
+        if(gameState === 'play' || gameState === 'dialogue') {
+            let cx = player.x + player.w/2;
+            let cy = player.y + player.h/2;
+            
+            let time = Date.now() % 1200;
+            let pulse = 0;
+            if (time < 150) pulse = -15 * (time/150); 
+            else if (time < 300) pulse = -15 + 15 * ((time-150)/150);
+            else if (time < 450) pulse = -10 * ((time-300)/150); 
+            else if (time < 600) pulse = -10 + 10 * ((time-450)/150);
+            
+            let gradient = ctx.createRadialGradient(cx, cy, Math.max(10, 75 + pulse), cx, cy, Math.max(100, 500 + pulse * 4));
+            
+            gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            gradient.addColorStop(0.5, 'rgba(0, 0, 0, 0.05)');
+            gradient.addColorStop(0.8, 'rgba(0, 0, 0, 0.45)'); 
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0.75)'); 
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        if (gameState === 'dialogue') {
+            const boxWidth = canvas.width * 0.8;
+            const boxHeight = 130;
+            const boxX = (canvas.width - boxWidth) / 2;
+            const boxY = canvas.height - boxHeight - 30;
+
+            ctx.save();
+            let breath = Math.sin(Date.now() / 400) * 3; 
+            let talkBounce = 0;
+            if (dialogueCharIndex < dialogueLines[currentDialogueIndex].length) {
+                talkBounce = Math.random() * 2 - 1; 
+            }
+            
+            ctx.translate(boxX + 100, boxY - 5 + breath + talkBounce);
+            ctx.scale(5, 5); 
+            
+            const hoodColor = '#686875'; 
+            const hoodDark = '#4a4a55'; 
+            const shadowColor = '#050508'; 
+            const skinColor = '#e0c0c0';
+            const skinDark = '#b09090'; 
+
+            ctx.fillStyle = hoodDark;
+            ctx.beginPath();
+            ctx.moveTo(-12, 0);
+            ctx.lineTo(12, 0);
+            ctx.lineTo(0, -28); 
+            ctx.fill();
+
+            ctx.fillStyle = hoodColor;
+            ctx.beginPath();
+            ctx.moveTo(-22, 25);
+            ctx.quadraticCurveTo(-14, -5, -8, -10);
+            ctx.quadraticCurveTo(0, -12, 8, -10);
+            ctx.quadraticCurveTo(14, -5, 22, 25);
+            ctx.fill();
+
+            ctx.strokeStyle = hoodDark;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-10, -2); ctx.quadraticCurveTo(-13, 10, -16, 25);
+            ctx.moveTo(10, -2); ctx.quadraticCurveTo(13, 10, 16, 25);
+            ctx.moveTo(-3, -5); ctx.lineTo(-3, 25);
+            ctx.moveTo(3, -5); ctx.lineTo(3, 25);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-14, -5);
+            ctx.bezierCurveTo(-16, -20, -5, -25, 0, -28); 
+            ctx.bezierCurveTo(5, -25, 16, -20, 14, -5);
+            ctx.bezierCurveTo(10, 6, -10, 6, -14, -5);
+            ctx.fill();
+
+            ctx.fillStyle = shadowColor;
+            ctx.beginPath();
+            ctx.moveTo(-10, -3);
+            ctx.bezierCurveTo(-10, -18, -4, -26, 0, -28);
+            ctx.bezierCurveTo(4, -26, 10, -18, 10, -3);
+            ctx.bezierCurveTo(6, 4, -6, 4, -10, -3);
+            ctx.fill();
+
+            ctx.fillStyle = skinDark;
+            ctx.beginPath();
+            ctx.moveTo(-3, -1);
+            ctx.lineTo(-4, 5);
+            ctx.quadraticCurveTo(0, 7, 4, 5);
+            ctx.lineTo(3, -1);
+            ctx.fill();
+
+            ctx.fillStyle = skinColor;
+            ctx.beginPath();
+            ctx.moveTo(-6, -6); 
+            ctx.quadraticCurveTo(-6, -1, -3, 3); 
+            ctx.quadraticCurveTo(0, 6, 3, 3); 
+            ctx.quadraticCurveTo(6, -1, 6, -6);
+            ctx.fill();
+
+            let faceGrad = ctx.createLinearGradient(0, -6, 0, 0);
+            faceGrad.addColorStop(0, shadowColor);
+            faceGrad.addColorStop(1, 'rgba(5,5,8,0)');
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.moveTo(-6, -6);
+            ctx.lineTo(6, -6);
+            ctx.lineTo(6, 2);
+            ctx.lineTo(-6, 2);
+            ctx.fill();
+
+            ctx.fillStyle = shadowColor;
+            ctx.beginPath();
+            ctx.moveTo(-8, -2);
+            ctx.quadraticCurveTo(0, 6, 8, -2);
+            ctx.lineTo(12, 4);
+            ctx.quadraticCurveTo(0, 12, -12, 4);
+            ctx.fill();
+
+            ctx.restore();
+
+            ctx.fillStyle = 'rgba(10, 10, 15, 0.9)';
+            ctx.strokeStyle = '#555';
+            ctx.lineWidth = 2;
+            ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+            ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+
+            ctx.fillStyle = '#888';
+            ctx.font = 'bold 20px "Courier New", Courier, monospace';
+            ctx.fillText('???', boxX + 170, boxY + 35);
+
+            ctx.fillStyle = '#fff';
+            ctx.font = '20px "Courier New", Courier, monospace';
+            let currentText = dialogueLines[currentDialogueIndex].substring(0, dialogueCharIndex);
+            ctx.fillText(currentText, boxX + 170, boxY + 80);
+
+            if (dialogueCharIndex >= dialogueLines[currentDialogueIndex].length) {
+                if (Math.floor(Date.now() / 500) % 2 === 0) {
+                    ctx.fillStyle = '#aaa';
+                    ctx.font = '16px "Courier New"';
+                    ctx.fillText('Press SPACE ▼', boxX + boxWidth - 160, boxY + boxHeight - 15);
+                }
+            }
+        }
+    }
+
+    function gameLoop() {
+        if(gameState === 'play' || gameState === 'dialogue') {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        } else if(gameState === 'start') {
+            draw(); 
+        }
+    }
+
+    updateLevelSelectUI();
+    initMap();
+    initObjects();
+    draw(); 
+
+</script>
+</body>
+</html>
